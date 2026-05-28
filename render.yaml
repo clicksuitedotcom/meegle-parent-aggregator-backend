@@ -1,0 +1,22 @@
+# Render.com 部署配置
+# 把这个 repo 连到 Render 后会自动按这个配置创建服务
+services:
+  - type: web
+    name: meegle-parent-aggregator-backend
+    runtime: node
+    region: singapore     # 与飞书项目（国际版）近
+    plan: free            # 免费层；要避免冷启动就改 starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MEEGLE_PLUGIN_ID
+        sync: false        # 在 Render dashboard 里手填，不进 git
+      - key: MEEGLE_PLUGIN_SECRET
+        sync: false
+      - key: MEEGLE_USER_KEY
+        sync: false
+      - key: MEEGLE_BASE_URL
+        value: https://project.larksuite.com
+      - key: NODE_ENV
+        value: production
