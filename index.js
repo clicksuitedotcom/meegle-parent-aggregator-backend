@@ -5,6 +5,7 @@
  *   /api/aggregate/list_children  —— 拉某父项下所有关联子工作项（含子项字段值）
  *   /api/aggregate/write_fields   —— 批量写回父项字段
  *   /api/aggregate/list_fields    —— 拉指定工作项类型下所有字段元数据（给前端下拉用）
+ *   /api/aggregate/list_types     —— 拉空间下所有工作项类型（给前端下拉用）
  *
  * 所有路由都通过 meegle-api.js 走 Meegle OpenAPI（plugin_token + user_key）。
  *
@@ -19,6 +20,7 @@ const {
   listRelatedChildren,
   updateWorkItemField,
   getFieldConfig,
+  listWorkItemTypes,
   readFieldValue,
 } = require('./meegle-api');
 
@@ -178,6 +180,38 @@ app.post('/api/aggregate/list_fields', async (req, res) => {
     res.json(fields);
   } catch (e) {
     console.error('[list_fields] error:', e);
+    res.status(500).json({ error: String(e.message || e) });
+  }
+});
+
+// ============================================================
+// POST /api/aggregate/list_types
+// 拉空间下所有工作项类型，给前端"报价明细类型"下拉用。
+//
+// Body:
+//   projectKey  空间 ID
+//   userKey     (可选)
+//
+// Response: WorkItemType[]
+//   [{ key, name }]
+// ============================================================
+app.post('/api/aggregate/list_types', async (req, res) => {
+  try {
+    const { projectKey, userKey } = req.body || {};
+    if (!projectKey) {
+      return res.status(400).json({ error: 'missing required: projectKey' });
+    }
+
+    const data = await listWorkItemTypes({ projectKey, userKey });
+    const rawTypes = Array.isArray(data) ? data : data?.items || data?.list || data?.work_item_types || [];
+    const types = rawTypes.map((item) => ({
+      key: item.work_item_type_key || item.type_key || item.key || item.id,
+      name: item.name || item.work_item_type_name || item.label || item.work_item_type_key || item.key,
+    })).filter((item) => item.key);
+
+    res.json(types);
+  } catch (e) {
+    console.error('[list_types] error:', e);
     res.status(500).json({ error: String(e.message || e) });
   }
 });

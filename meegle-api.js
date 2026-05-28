@@ -24,7 +24,7 @@ async function getPluginToken() {
   const res = await fetch(`${BASE_URL}/open_api/authen/plugin_token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plugin_id: PLUGIN_ID, plugin_secret: PLUGIN_SECRET, type: 1 }),
+    body: JSON.stringify({ plugin_id: PLUGIN_ID, plugin_secret: PLUGIN_SECRET, type: 0 }),
   });
   const data = await res.json();
   if (data.err_code && data.err_code !== 0) {
@@ -197,12 +197,17 @@ function findParentRelationField(fieldMetas, parentTypeKey) {
  * 文档: https://project.feishu.cn/b/helpcenter/1p8d7djs/3tsposa2
  */
 async function getFieldConfig({ projectKey, workItemTypeKey, userKey }) {
-  return apiCall(
-    'POST',
-    `/open_api/${projectKey}/field/all`,
-    { work_item_type_key: workItemTypeKey },
-    userKey
-  );
+  try {
+    return await apiCall(
+      'POST',
+      `/open_api/${projectKey}/field/all`,
+      { work_item_type_key: workItemTypeKey },
+      userKey
+    );
+  } catch (error) {
+    console.warn(`[getFieldConfig] field/all failed, falling back to work_item meta: ${error.message || error}`);
+    return getFieldMeta({ projectKey, workItemTypeKey, userKey });
+  }
 }
 
 /* ============================================================
